@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 数据文件 - 地震波原始数据，体积大且可从数据源重新获取
+*.txt
+
+# 图片文件 - 小波图等生成图片，可由脚本重新生成
+*.png
+
+# 数据集文件 - CSV 训练/测试数据集，体积大且可重新生成
+*.csv
+
+# 模型权重文件 - PyTorch 训练产出的模型文件，体积大且可重新训练
+*.pth
+
+# 序列化文件 - scikit-learn 等保存的预处理器/缩放器，可重新生成
+*.pkl
+
+# MATLAB 数据文件 - 结构化数据存储，体积大且可从原始数据重新生成
+*.mat
+
+# uv lock (optional, uncomment if needed)
+# uv.lock

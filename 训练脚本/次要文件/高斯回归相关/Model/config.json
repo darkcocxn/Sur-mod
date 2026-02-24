@@ -1,0 +1,22 @@
+{
+  "CSV_PATH": "X:\\pyproject\\Sur-Mod\\CSV\\小波图-层间位移角ROOT__exhaust_one_config.csv",
+  "OUT_DIR": "X:\\pyproject\\Sur-Mod\\Model",
+  "SEED": 42,
+  "EPOCHS": 200,
+  "BATCH_SIZE": 32,
+  "IMG_SIZE": 224,
+  "LR": 0.0002,
+  "WEIGHT_DECAY": 0.0001,
+  "VAL_RATIO": 0.15,
+  "NUM_WORKERS": 8,
+  "BACKBONE": "resnet18",
+  "USE_PRETRAINED": true,
+  "AUG_FLIP": true,
+  "AUG_COLORJITTER": true,
+  "device": "cuda",
+  "best_val_nll": -3.645848274230957,
+  "best_model_path": "X:\\pyproject\\Sur-Mod\\Model\\best_model.pt",
+  "train_n": 287,
+  "val_n": 51,
+  "total_n": 338
+}

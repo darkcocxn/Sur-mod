@@ -1,0 +1,190 @@
+{
+  "shape": [
+    400000,
+    8
+  ],
+  "columns": [
+    "image_path",
+    "max_drift_ratio",
+    "txt_path",
+    "floor_mass",
+    "floor_height",
+    "k_base_1_4",
+    "k_add",
+    "Fy_add"
+  ],
+  "dtypes": {
+    "image_path": "str",
+    "max_drift_ratio": "float64",
+    "txt_path": "str",
+    "floor_mass": "float64",
+    "floor_height": "float64",
+    "k_base_1_4": "float64",
+    "k_add": "float64",
+    "Fy_add": "float64"
+  },
+  "missing": {
+    "image_path": 0,
+    "max_drift_ratio": 0,
+    "txt_path": 0,
+    "floor_mass": 0,
+    "floor_height": 0,
+    "k_base_1_4": 0,
+    "k_add": 0,
+    "Fy_add": 0
+  },
+  "numeric_stats": {
+    "max_drift_ratio": {
+      "min": 0.0,
+      "max": 0.1304,
+      "mean": 0.01357689875,
+      "std": 0.01027559872109996,
+      "median": 0.0109,
+      "Q1": 0.0067,
+      "Q3": 0.0173,
+      "inf_count": 0,
+      "negative_count": 0,
+      "zero_count": 92
+    },
+    "floor_mass": {
+      "min": 150000.0,
+      "max": 400000.0,
+      "mean": 275283.275,
+      "std": 74984.11039557918,
+      "median": 280000.0,
+      "Q1": 210000.0,
+      "Q3": 340000.0,
+      "inf_count": 0,
+      "negative_count": 0,
+      "zero_count": 0
+    },
+    "floor_height": {
+      "min": 2.5,
+      "max": 4.0,
+      "mean": 3.24947125,
+      "std": 0.46054950948629203,
+      "median": 3.2,
+      "Q1": 2.9,
+      "Q3": 3.6,
+      "inf_count": 0,
+      "negative_count": 0,
+      "zero_count": 0
+    },
+    "k_base_1_4": {
+      "min": 150000000.0,
+      "max": 400000000.0,
+      "mean": 274892025.0,
+      "std": 75098318.49510998,
+      "median": 270000000.0,
+      "Q1": 210000000.0,
+      "Q3": 340000000.0,
+      "inf_count": 0,
+      "negative_count": 0,
+      "zero_count": 0
+    },
+    "k_add": {
+      "min": 100000000.0,
+      "max": 100000000.0,
+      "mean": 100000000.0,
+      "std": 0.0,
+      "median": 100000000.0,
+      "Q1": 100000000.0,
+      "Q3": 100000000.0,
+      "inf_count": 0,
+      "negative_count": 0,
+      "zero_count": 0
+    },
+    "Fy_add": {
+      "min": 10000.0,
+      "max": 490000.0,
+      "mean": 250102.3,
+      "std": 144347.57228739272,
+      "median": 250000.0,
+      "Q1": 130000.0,
+      "Q3": 370000.0,
+      "inf_count": 0,
+      "negative_count": 0,
+      "zero_count": 0
+    }
+  },
+  "image_path_sample": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN1546_CHICHI_TCU122-N_DT_0.0050.png",
+  "txt_path_sample": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN1546_CHICHI_TCU122-N_DT_0.0050.txt",
+  "image_path_nunique": 240,
+  "txt_path_nunique": 240,
+  "max_drift_ratio_hist": {
+    "negative": 0,
+    "zero": 92,
+    "very_small_lt_1e-6": 92,
+    "lt_0.001": 3482,
+    "0.001_to_0.01": 176992,
+    "0.01_to_0.05": 214770,
+    "0.05_to_0.1": 4678,
+    "gt_0.1": 78,
+    "gt_0.5": 0,
+    "gt_1.0": 0
+  },
+  "head": [
+    {
+      "image_path": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN1546_CHICHI_TCU122-N_DT_0.0050.png",
+      "max_drift_ratio": 0.0094,
+      "txt_path": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN1546_CHICHI_TCU122-N_DT_0.0050.txt",
+      "floor_mass": 340000.0,
+      "floor_height": 3.2,
+      "k_base_1_4": 280000000.0,
+      "k_add": 100000000.0,
+      "Fy_add": 290000.0
+    },
+    {
+      "image_path": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN983_NORTHR_JGB022_DT_0.0050.png",
+      "max_drift_ratio": 0.0152,
+      "txt_path": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN983_NORTHR_JGB022_DT_0.0050.txt",
+      "floor_mass": 340000.0,
+      "floor_height": 4.0,
+      "k_base_1_4": 270000000.0,
+      "k_add": 100000000.0,
+      "Fy_add": 170000.0
+    },
+    {
+      "image_path": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN368_COALINGA.H_H-PVY045_DT_0.0050.png",
+      "max_drift_ratio": 0.0269,
+      "txt_path": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN368_COALINGA.H_H-PVY045_DT_0.0050.txt",
+      "floor_mass": 320000.0,
+      "floor_height": 3.9,
+      "k_base_1_4": 190000000.0,
+      "k_add": 100000000.0,
+      "Fy_add": 110000.0
+    }
+  ],
+  "tail": [
+    {
+      "image_path": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN412_COALINGA_D-PVY045_DT_0.0050.png",
+      "max_drift_ratio": 0.01,
+      "txt_path": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN412_COALINGA_D-PVY045_DT_0.0050.txt",
+      "floor_mass": 240000.0,
+      "floor_height": 3.7,
+      "k_base_1_4": 320000000.0,
+      "k_add": 100000000.0,
+      "Fy_add": 170000.0
+    },
+    {
+      "image_path": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN405_COALINGA_D-BNT270_DT_0.0050.png",
+      "max_drift_ratio": 0.0055,
+      "txt_path": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN405_COALINGA_D-BNT270_DT_0.0050.txt",
+      "floor_mass": 200000.0,
+      "floor_height": 3.4,
+      "k_base_1_4": 230000000.0,
+      "k_add": 100000000.0,
+      "Fy_add": 410000.0
+    },
+    {
+      "image_path": "X:/pyproject/Sur-Mod/地震波小波图/6000/RSN373_COALINGA_A-ATP360_DT_0.0050.png",
+      "max_drift_ratio": 0.0046,
+      "txt_path": "X:/pyproject/Sur-Mod/Origin-earthquake-file/6000/RSN373_COALINGA_A-ATP360_DT_0.0050.txt",
+      "floor_mass": 160000.0,
+      "floor_height": 3.2,
+      "k_base_1_4": 370000000.0,
+      "k_add": 100000000.0,
+      "Fy_add": 110000.0
+    }
+  ]
+}

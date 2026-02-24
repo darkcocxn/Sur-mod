@@ -1,0 +1,32 @@
+{
+  "total_duplicate_rows": 0,
+  "zero_drift_count": 92,
+  "zero_drift_pct": "0.0230%",
+  "iqr_outlier_low": 0,
+  "iqr_outlier_high": 20022,
+  "iqr_lower_bound": -0.009199999999999996,
+  "iqr_upper_bound": 0.03319999999999999,
+  "k_add_is_constant": true,
+  "k_add_unique_values": 1,
+  "correlation_with_target": {
+    "max_drift_ratio": 1.0,
+    "floor_mass": 0.3830894175649071,
+    "floor_height": -0.19124952284513888,
+    "k_base_1_4": -0.3825209738689071,
+    "Fy_add": -0.03162887548354229
+  },
+  "sample_image_exists": true,
+  "sample_txt_exists": true,
+  "samples_per_earthquake": {
+    "min": 1569,
+    "max": 1789,
+    "mean": 1666.6666666666667,
+    "std": 41.196504976941945
+  },
+  "floor_mass_nunique": 26,
+  "floor_height_nunique": 16,
+  "k_base_1_4_nunique": 26,
+  "Fy_add_nunique": 25,
+  "very_small_drift_count": 3482,
+  "very_small_drift_pct": "0.8705%"
+}
