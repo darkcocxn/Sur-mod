@@ -39,7 +39,7 @@ class Config:
     # 所有预测结果在还原后，都会再乘以这个数
     POST_PROCESS_FACTOR = 1.15
 
-    IMAGE_SIZE = (128, 128)
+    IMAGE_SIZE = (256, 256)
     BATCH_SIZE = 128
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     NUM_WORKERS = 0
@@ -72,9 +72,10 @@ class MultimodalPredictor(nn.Module):
             nn.MaxPool2d(2, 2),
             nn.Dropout(0.2),
 
+            nn.AdaptiveAvgPool2d((8, 8)),
             nn.Flatten()
         )
-        self.cnn_out_dim = 128 * 16 * 16
+        self.cnn_out_dim = 128 * 8 * 8
 
         self.cnn_projector = nn.Sequential(
             nn.Linear(self.cnn_out_dim, 256),

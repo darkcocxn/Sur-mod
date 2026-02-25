@@ -34,7 +34,7 @@ class Config:
     SAVE_DIR = './pre-model-2dcnn'
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
     LABEL_SCALE = 1000.0  # 标签放大倍数
-    DATA_USE_RATIO = 0.1  # 使用数据集的比例 (0.0-1.0), 例如 0.5 表示使用50%的数据
+    DATA_USE_RATIO = 0.5  # 使用数据集的比例 (0.0-1.0), 例如 0.5 表示使用50%的数据
     VAL_SPLIT = 0.2  # 验证集比例 (从选取的数据中划分)
     SEED = 42
 
