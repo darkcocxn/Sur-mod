@@ -29,7 +29,8 @@ class Config:
     # ---------------------------
     # [A] 路径与数据配置
     # ---------------------------
-    CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\opensees_surrogate_dataset_02-21-123.csv'
+    PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_test.csv')
     WAVELET_IMAGE_DIR = r'X:\pyproject\Sur-Mod\地震波小波图\6000-1'  # 小波图绘制脚本的输出目录
     SAVE_DIR = './pre-model-2dcnn'
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']

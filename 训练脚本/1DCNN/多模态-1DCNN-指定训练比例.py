@@ -31,12 +31,12 @@ class Config:
     # [A] 路径与数据配置
     # ---------------------------
     PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'opensees_surrogate_dataset_02-21-123.csv')
+    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_test.csv')
     SAVE_DIR = './pre-model-1dcnn'
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
     TXT_COL = 'txt_path'
     LABEL_SCALE = 1000.0
-    DATA_USE_RATIO = 0.1
+    DATA_USE_RATIO = 0.5
     VAL_SPLIT = 0.2
     SEED = 42
 

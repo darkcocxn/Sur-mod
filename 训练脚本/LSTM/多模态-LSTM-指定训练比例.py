@@ -33,13 +33,13 @@ class Config:
     # [A] 路径与数据配置
     # ---------------------------
     # 使用筛选后的6000行数据集
-    PROJECT_ROOT = Path(__file__).resolve().parents[2]
-    CSV_PATH = PROJECT_ROOT / 'CSV-dataset' / 'opensees_surrogate_dataset_02-21-123.csv'
+    PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_test.csv')
     SAVE_DIR = './pre-model-lstm'
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
     TXT_COL = 'txt_path'  # 地震时程txt文件路径列名
     LABEL_SCALE = 1000.0  # 标签放大倍数
-    DATA_USE_RATIO = 0.1  # 使用数据集的比例 (数据集较大时可调小)
+    DATA_USE_RATIO = 0.5  # 使用数据集的比例 (数据集较大时可调小)
     VAL_SPLIT = 0.2  # 验证集比例
     SEED = 42
 
