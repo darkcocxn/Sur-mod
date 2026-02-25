@@ -8,7 +8,7 @@ import os
 import pandas as pd
 
 # ── 配置 ──────────────────────────────────────────────
-NEW_IMAGE_DIR = r'X:\pyproject\Sur-Mod\地震波小波图\6000-1'
+NEW_IMAGE_DIR = r'/Scalogram\6000-1'
 NEW_COL_NAME = 'image_path_6000_1'
 
 CSV_FILES = [

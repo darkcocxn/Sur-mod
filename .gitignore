@@ -33,7 +33,7 @@ Desktop.ini
 
 # 模型权重文件 - PyTorch 训练产出的模型文件，体积大且可重新训练
 *.pth
-
+*.sqlite
 # 序列化文件 - scikit-learn 等保存的预处理器/缩放器，可重新生成
 *.pkl
 

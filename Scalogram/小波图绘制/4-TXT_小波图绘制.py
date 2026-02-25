@@ -23,7 +23,7 @@ print("Matplotlib 后端设置为 'Agg'，关闭交互式模式。")
 # --- 1. 定义常量（超参数集中定义） ---
 # 目录（替换为实际路径）
 INPUT_DIR = r'X:\pyproject\Sur-Mod\Origin-earthquake-file\6000'  # 输入路径：包含所有TXT文件的目录
-OUTPUT_DIR = r'X:\pyproject\Sur-Mod\地震波小波图\6000-1'  # 输出路径：保存PNG图像的目录
+OUTPUT_DIR = r'/Scalogram\6000-1'  # 输出路径：保存PNG图像的目录
 
 # 信号处理参数
 TOTAL_DURATION = 30  # 小波分析所需的总持续时间 (秒)，固定以标准化图像

@@ -8,7 +8,7 @@ import random
 import csv
 
 # ========== 配置 ==========
-EARTHQUAKE_DIR = r"X:\pyproject\Sur-Mod\Origin-earthquake-file\6000"
+EARTHQUAKE_DIR = r"/Origin-earthquake-file/6000"
 SOURCE_CSV = r"X:\pyproject\Sur-Mod\CVS-dataset\opensees_surrogate_dataset_02-21-123.csv"
 TEST_CSV = r"X:\pyproject\Sur-Mod\CVS-dataset\Test_csv.csv"
 NUM_FILES = 40

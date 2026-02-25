@@ -22,11 +22,11 @@ from torch.utils.data import Dataset, DataLoader
 # ==============================================================================
 class Config:
     # --- 路径配置 ---
-    TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\Test_csv.csv'
-    MODEL_WEIGHTS_PATH = r'X:\pyproject\Sur-Mod\训练脚本\LSTM\pre-model-lstm\best_lstm_multimodal_model.pth'
-    SCALAR_SCALER_PATH = r'X:\pyproject\Sur-Mod\训练脚本\LSTM\pre-model-lstm\scalar_scaler.pkl'
-    SEISMIC_SCALER_PATH = r'X:\pyproject\Sur-Mod\训练脚本\LSTM\pre-model-lstm\seismic_scaler.pkl'
-    RESULT_SAVE_PATH = r'lstm_test_results.csv'
+    TEST_CSV_PATH = r'/CSV-dataset/obsolete files/Test_csv.csv'
+    MODEL_WEIGHTS_PATH = r'/Trainscript\LSTM\pre-model-lstm\best_lstm_multimodal_model.pth'
+    SCALAR_SCALER_PATH = r'/Trainscript\LSTM\pre-model-lstm\scalar_scaler.pkl'
+    SEISMIC_SCALER_PATH = r'/Trainscript\LSTM\pre-model-lstm\seismic_scaler.pkl'
+    RESULT_SAVE_PATH = r'pre-model-lstm/lstm_test_results.csv'
 
     # --- 物理参数列名 (与训练脚本一致) ---
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']

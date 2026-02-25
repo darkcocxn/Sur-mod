@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-多模态模型测试脚本 (MLP + MLP Evaluation)
+1D-CNN多模态模型测试脚本 (1D-CNN Multimodal Evaluation)
+用于测试训练好的1D-CNN时序模型 + MLP物理参数模型
+
 参考: 多模态测试后处理.py
-适配: 多模态-MLP-指定训练比例.py 训练的模型
 """
 
 import joblib
@@ -23,27 +24,28 @@ from torch.utils.data import Dataset, DataLoader
 class Config:
     # --- 路径配置 ---
     TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\merged_test.csv'
-    MODEL_WEIGHTS_PATH = r'X:\pyproject\Sur-Mod\训练脚本\MLP\pre-model-mlp\best_mlp_model.pth'
-    SCALAR_SCALER_PATH = r'X:\pyproject\Sur-Mod\训练脚本\MLP\pre-model-mlp\scalar_scaler.pkl'
-    SEISMIC_SCALER_PATH = r'X:\pyproject\Sur-Mod\训练脚本\MLP\pre-model-mlp\seismic_scaler.pkl'
-    RESULT_SAVE_PATH = r'pre-model-mlp\mlp_test_results.csv'
+    MODEL_WEIGHTS_PATH = r'/Trainscript\1DCNN\pre-model-1dcnn\best_1dcnn_model.pth'
+    SCALAR_SCALER_PATH = r'/Trainscript\1DCNN\pre-model-1dcnn\scalar_scaler.pkl'
+    SEISMIC_SCALER_PATH = r'/Trainscript\1DCNN\pre-model-1dcnn\seismic_scaler.pkl'
+    RESULT_SAVE_PATH = r'pre-model-1dcnn/1dcnn_test_results.csv'
 
-    # --- 物理参数列名 (与训练脚本一致) ---
+    # --- 物理参数列名 ---
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
-    TXT_COL = 'txt_path'
+    TXT_COL = 'txt_path'  # 地震时程txt文件路径列名
 
     # --- 关键参数 ---
-    SCALE_FACTOR = 1000.0  # 训练时的标签放大倍数 (LABEL_SCALE)
+    SCALE_FACTOR = 1000.0  # 训练时的标签放大倍数
+    SEQ_LENGTH = 6000  # 地震时程序列长度
 
-    # 【后处理修正系数】所有预测结果在还原后，都会再乘以这个数
-    POST_PROCESS_FACTOR = 1.0  # 默认1.0，可根据需要调整
+    # 【后处理修正系数】
+    POST_PROCESS_FACTOR = 1.1  # 默认为1.0，可根据需要调整
 
-    # --- 地震时程数据 ---
-    SEQ_LENGTH = 6000
-
-    # --- 模型结构超参数 (必须与训练脚本 Config 完全一致!) ---
-    SEISMIC_MLP_LAYERS = [1024, 512, 256]
-    SEISMIC_MLP_DROPOUT = 0.3
+    # --- 模型结构超参数 (与训练脚本保持一致) ---
+    CNN1D_CHANNELS = [32, 64, 128, 256]
+    CNN1D_KERNEL_SIZE = 7
+    CNN1D_POOL_SIZE = 4
+    CNN1D_DROPOUT = 0.2
+    CNN1D_OUTPUT_DIM = 256
 
     SCALAR_MLP_LAYERS = [64, 128]
     SCALAR_MLP_DROPOUT = 0.1
@@ -119,7 +121,7 @@ class TestDataset(Dataset):
 
     def __getitem__(self, idx):
         seismic = self.cache.get_by_path(self.txt_paths[idx])
-        seismic = torch.tensor(seismic, dtype=torch.float32)  # (6000,) MLP不需要unsqueeze
+        seismic = torch.tensor(seismic, dtype=torch.float32).unsqueeze(0)  # (1, 6000)
         scalars = self.scalar_data[idx]
         label = torch.tensor(self.labels[idx], dtype=torch.float32)
         txt_path = self.txt_paths[idx]
@@ -127,46 +129,65 @@ class TestDataset(Dataset):
 
 
 # ==============================================================================
-# 5. MLP 分支模块 (与训练脚本保持一致)
+# 5. 1D-CNN 分支模块 (与训练脚本保持一致)
 # ==============================================================================
-class SeismicMLPBranch(nn.Module):
-    """MLP分支：直接处理6000维地震时程向量"""
-    def __init__(self, input_dim, hidden_layers, dropout=0.3):
-        super(SeismicMLPBranch, self).__init__()
+class Seismic1DCNNBranch(nn.Module):
+    """1D卷积分支：处理6000维地震时程序列"""
+    def __init__(self):
+        super(Seismic1DCNNBranch, self).__init__()
+
+        channels = Config.CNN1D_CHANNELS
+        kernel_size = Config.CNN1D_KERNEL_SIZE
+        pool_size = Config.CNN1D_POOL_SIZE
+        dropout = Config.CNN1D_DROPOUT
 
         layers = []
-        prev_dim = input_dim
+        in_channels = 1
 
-        for hidden_dim in hidden_layers:
+        for out_channels in channels:
             layers.extend([
-                nn.Linear(prev_dim, hidden_dim),
-                nn.BatchNorm1d(hidden_dim),
+                nn.Conv1d(in_channels, out_channels, kernel_size=kernel_size, padding=kernel_size//2),
+                nn.BatchNorm1d(out_channels),
                 nn.ReLU(),
+                nn.MaxPool1d(pool_size),
                 nn.Dropout(dropout)
             ])
-            prev_dim = hidden_dim
+            in_channels = out_channels
 
-        self.mlp = nn.Sequential(*layers)
-        self.output_dim = hidden_layers[-1]
+        self.cnn = nn.Sequential(*layers)
+        self.flatten = nn.Flatten()
+
+        # 动态计算展平后维度
+        with torch.no_grad():
+            dummy = torch.zeros(1, 1, Config.SEQ_LENGTH)
+            dummy_out = self.cnn(dummy)
+            self.flat_dim = dummy_out.numel()
+
+        self.projector = nn.Sequential(
+            nn.Linear(self.flat_dim, Config.CNN1D_OUTPUT_DIM),
+            nn.ReLU(),
+            nn.Dropout(dropout)
+        )
+
+        self.output_dim = Config.CNN1D_OUTPUT_DIM
 
     def forward(self, x):
-        """x: (batch, 6000)"""
-        return self.mlp(x)
+        """x: (batch, 1, 6000)"""
+        x = self.cnn(x)
+        x = self.flatten(x)
+        x = self.projector(x)
+        return x
 
 
 # ==============================================================================
 # 6. 多模态模型架构 (与训练脚本保持一致)
 # ==============================================================================
-class MultimodalMLPPredictor(nn.Module):
+class MultimodalCNN1DPredictor(nn.Module):
     def __init__(self, num_scalars):
-        super(MultimodalMLPPredictor, self).__init__()
+        super(MultimodalCNN1DPredictor, self).__init__()
 
-        # 分支 1: MLP (地震时程特征提取)
-        self.seismic_branch = SeismicMLPBranch(
-            input_dim=Config.SEQ_LENGTH,
-            hidden_layers=Config.SEISMIC_MLP_LAYERS,
-            dropout=Config.SEISMIC_MLP_DROPOUT
-        )
+        # 分支 1: 1D-CNN (地震时程特征提取)
+        self.seismic_branch = Seismic1DCNNBranch()
 
         # 分支 2: MLP (物理参数特征提取)
         scalar_layers = []
@@ -262,7 +283,7 @@ def evaluate():
         return
 
     print(f"\n>>> Loading model weights from: {Config.MODEL_WEIGHTS_PATH}")
-    model = MultimodalMLPPredictor(num_scalars=len(Config.SCALAR_COLS)).to(Config.DEVICE)
+    model = MultimodalCNN1DPredictor(num_scalars=len(Config.SCALAR_COLS)).to(Config.DEVICE)
 
     try:
         model.load_state_dict(torch.load(Config.MODEL_WEIGHTS_PATH, map_location=Config.DEVICE))
@@ -309,7 +330,7 @@ def evaluate():
     mape = np.mean(relative_errors)
 
     print("\n" + "=" * 60)
-    print(f"MLP Multimodal Model Evaluation Results")
+    print(f"1D-CNN Multimodal Model Evaluation Results")
     print(f"(Post-process Factor: x{Config.POST_PROCESS_FACTOR})")
     print("=" * 60)
     print(f"  Samples  : {len(true_labels)}")
@@ -393,11 +414,12 @@ def plot_results(y_true, y_pred, r2, mae, rmse):
 # ==============================================================================
 if __name__ == '__main__':
     print("\n" + "=" * 60)
-    print("MLP Multimodal Model Testing Script")
+    print("1D-CNN Multimodal Model Testing Script")
     print("=" * 60 + "\n")
 
     evaluate()
 
     print("\n提示: 预测值由模型输出除以1000还原得到。")
     print("例如: 模型输出 5.0，还原后代表 drift ratio 为 0.005 (1/200)。")
+
 

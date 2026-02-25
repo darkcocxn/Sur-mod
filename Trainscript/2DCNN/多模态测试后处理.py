@@ -24,10 +24,10 @@ from torchvision import transforms
 # ==============================================================================
 class Config:
     # --- 路径配置 ---
-    TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\Test_csv.csv'
-    MODEL_WEIGHTS_PATH = r'X:\pyproject\Sur-Mod\训练脚本\2DCNN\pre-model-2dcnn\multimodal_drift_model.pth'
-    SCALER_PATH = r'X:\pyproject\Sur-Mod\训练脚本\2DCNN\pre-model-2dcnn\scalar_scaler.pkl'
-    RESULT_SAVE_PATH = r'multimodal_test_results_corrected.csv'  # 修改文件名以示区别
+    TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\merged_test.csv'
+    MODEL_WEIGHTS_PATH = r'/Trainscript\2DCNN\pre-model-2dcnn\multimodal_drift_model.pth'
+    SCALER_PATH = r'/Trainscript\2DCNN\pre-model-2dcnn\scalar_scaler.pkl'
+    RESULT_SAVE_PATH = r'pre-model-2dcnn/multimodal_test_results_corrected.csv'  # 修改文件名以示区别
 
     # --- 物理参数列名 ---
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
