@@ -4,18 +4,39 @@ __pycache__/
 *.pyd
 *.so
 *.egg-info/
-dist/
 build/
+dist/
 
 # Virtual Environment
 .venv/
 venv/
+.env
+.env.*
 
 # IDE
 .idea/
 .vscode/
 *.swp
 *.swo
+
+# Project-specific
+Newmethod/
+tmp_force_*/
+archive/generated-runs/
+archive/Visualization-output/
+archive/packages/
+archive/**/*.zip
+archive/**/*.suite
+archive/**/*.gif
+archive/**/*.html
+archive/Windows-tools/
+archive/hello_uv.py
+rawdata/**/归档/
+数据集/obsolete files/
+数据集/analysis-plots/
+训练脚本/**/归档/
+训练脚本/**/model-*/
+训练脚本/**/pre-model-*/
 
 # OS
 Thumbs.db
@@ -24,21 +45,63 @@ Desktop.ini
 
 # 数据文件 - 地震波原始数据，体积大且可从数据源重新获取
 *.txt
+*.tsv
 
 # 图片文件 - 小波图等生成图片，可由脚本重新生成
 *.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.pdf
+*.mp4
+*.avi
+*.mov
 
 # 数据集文件 - CSV 训练/测试数据集，体积大且可重新生成
 *.csv
+*.parquet
+*.feather
 
 # 模型权重文件 - PyTorch 训练产出的模型文件，体积大且可重新训练
 *.pth
+*.pt
+*.ckpt
+*.onnx
+*.h5
+*.hdf5
 *.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+
 # 序列化文件 - scikit-learn 等保存的预处理器/缩放器，可重新生成
 *.pkl
+*.joblib
+*.npy
+*.npz
 
 # MATLAB 数据文件 - 结构化数据存储，体积大且可从原始数据重新生成
 *.mat
 
+# 训练/分析输出元数据 - 由脚本重新生成
+*_summary.json
+*_metadata.json
+training_history.json
+training_metadata.json
+
+# 日志和打包产物
+*.log
+logs/
+*.zip
+*.7z
+*.rar
+
 # uv lock (optional, uncomment if needed)
 # uv.lock
+
+# GitHub-published latest snapshots. These are intentionally tracked via Git LFS.
+!artifacts/
+!artifacts/latest/
+!artifacts/latest/**
