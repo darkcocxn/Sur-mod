@@ -32,7 +32,7 @@ class Config:
     # [A] 路径与数据配置
     # ---------------------------
     PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_test.csv')
+    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_train_path_fixed.csv')
     SAVE_DIR = './pre-model-mlp'
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
     TXT_COL = 'txt_path'  # 地震时程txt文件路径列名

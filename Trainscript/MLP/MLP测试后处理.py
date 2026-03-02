@@ -22,10 +22,10 @@ from torch.utils.data import Dataset, DataLoader
 # ==============================================================================
 class Config:
     # --- 路径配置 ---
-    TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\merged_test.csv'
-    MODEL_WEIGHTS_PATH = r'/Trainscript\MLP\pre-model-mlp\best_mlp_model.pth'
-    SCALAR_SCALER_PATH = r'/Trainscript\MLP\pre-model-mlp\scalar_scaler.pkl'
-    SEISMIC_SCALER_PATH = r'/Trainscript\MLP\pre-model-mlp\seismic_scaler.pkl'
+    TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\merged_test_path_fixed.csv'
+    MODEL_WEIGHTS_PATH = r'X:\pyproject\Sur-Mod\Trainscript\MLP\pre-model-mlp\best_mlp_model.pth'
+    SCALAR_SCALER_PATH = r'X:\pyproject\Sur-Mod\Trainscript\MLP\pre-model-mlp\scalar_scaler.pkl'
+    SEISMIC_SCALER_PATH = r'X:\pyproject\Sur-Mod\Trainscript\MLP\pre-model-mlp\seismic_scaler.pkl'
     RESULT_SAVE_PATH = r'pre-model-mlp\mlp_test_results.csv'
 
     # --- 物理参数列名 (与训练脚本一致) ---

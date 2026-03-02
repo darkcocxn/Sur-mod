@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 多模态模型测试脚本 (Multimodal Evaluation)
-修改版: 添加了后处理系数 (Post-process Factor)，将预测结果统一放大 1.1 倍
+修改版: 添加后处理系数 (Post-process Factor)，可对预测结果统一修正
 """
 
 import os
@@ -24,25 +24,39 @@ from torchvision import transforms
 # ==============================================================================
 class Config:
     # --- 路径配置 ---
-    TEST_CSV_PATH = r'X:\pyproject\Sur-Mod\CSV-dataset\merged_test.csv'
-    MODEL_WEIGHTS_PATH = r'/Trainscript\2DCNN\pre-model-2dcnn\multimodal_drift_model.pth'
-    SCALER_PATH = r'/Trainscript\2DCNN\pre-model-2dcnn\scalar_scaler.pkl'
-    RESULT_SAVE_PATH = r'pre-model-2dcnn/multimodal_test_results_corrected.csv'  # 修改文件名以示区别
+    PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    TEST_CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_test_path_fixed.csv')
+    WAVELET_IMAGE_DIR = os.path.join(PROJECT_ROOT, 'Raw data file', 'Scalogram', '6000-1')
+    SAVE_DIR = os.path.join(PROJECT_ROOT, 'Trainscript', '2DCNN', 'pre-model-2dcnn')
+    MODEL_WEIGHTS_PATH = os.path.join(SAVE_DIR, 'multimodal_drift_model.pth')
+    SCALER_PATH = os.path.join(SAVE_DIR, 'scalar_scaler.pkl')
+    RESULT_SAVE_PATH = os.path.join(SAVE_DIR, 'multimodal_test_results_corrected.csv')
 
     # --- 物理参数列名 ---
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
 
     # --- 关键参数 ---
-    SCALE_FACTOR = 1000.0  # 训练时的标签放大倍数
+    LABEL_SCALE = 1000.0  # 与训练脚本一致
 
-    # 【新增】后处理修正系数
-    # 所有预测结果在还原后，都会再乘以这个数
-    POST_PROCESS_FACTOR = 1.15
+    # 后处理修正系数 (默认 1.0 = 不修正)
+    POST_PROCESS_FACTOR = 1.025
 
-    IMAGE_SIZE = (256, 256)
-    BATCH_SIZE = 128
+    # 图像尺寸与并行设置 (与训练脚本一致)
+    IMAGE_SIZE = (128, 128)
+    BATCH_SIZE = 64
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    NUM_WORKERS = 0
+    NUM_WORKERS = 4
+
+    # --- 模型结构参数 (与训练脚本一致) ---
+    CNN_CHANNELS = [32, 64, 128]
+    CNN_DROPOUT = 0.2
+    CNN_POOL_OUTPUT = (4, 4)
+    CNN_PROJECTOR_DIM = 256
+    CNN_PROJECTOR_DROPOUT = 0.3
+    MLP_HIDDEN_LAYERS = [64, 128]
+    MLP_DROPOUT = 0.1
+    HEAD_HIDDEN_DIMS = [256, 64]
+    HEAD_DROPOUT = 0.4
 
 
 # ==============================================================================
@@ -52,57 +66,62 @@ class MultimodalPredictor(nn.Module):
     def __init__(self, num_scalars):
         super(MultimodalPredictor, self).__init__()
 
+        c_ch = Config.CNN_CHANNELS
+        mlp_h = Config.MLP_HIDDEN_LAYERS
+        head_h = Config.HEAD_HIDDEN_DIMS
+
         # --- CNN Branch ---
         self.cnn = nn.Sequential(
-            nn.Conv2d(3, 32, kernel_size=3, padding=1),
-            nn.BatchNorm2d(32),
+            nn.Conv2d(3, c_ch[0], kernel_size=3, padding=1),
+            nn.BatchNorm2d(c_ch[0]),
             nn.ReLU(),
             nn.MaxPool2d(2, 2),
-            nn.Dropout(0.2),
+            nn.Dropout(Config.CNN_DROPOUT),
 
-            nn.Conv2d(32, 64, kernel_size=3, padding=1),
-            nn.BatchNorm2d(64),
+            nn.Conv2d(c_ch[0], c_ch[1], kernel_size=3, padding=1),
+            nn.BatchNorm2d(c_ch[1]),
             nn.ReLU(),
             nn.MaxPool2d(2, 2),
-            nn.Dropout(0.2),
+            nn.Dropout(Config.CNN_DROPOUT),
 
-            nn.Conv2d(64, 128, kernel_size=3, padding=1),
-            nn.BatchNorm2d(128),
+            nn.Conv2d(c_ch[1], c_ch[2], kernel_size=3, padding=1),
+            nn.BatchNorm2d(c_ch[2]),
             nn.ReLU(),
             nn.MaxPool2d(2, 2),
-            nn.Dropout(0.2),
+            nn.Dropout(Config.CNN_DROPOUT),
 
-            nn.AdaptiveAvgPool2d((8, 8)),
+            nn.AdaptiveAvgPool2d(Config.CNN_POOL_OUTPUT),
             nn.Flatten()
         )
-        self.cnn_out_dim = 128 * 8 * 8
+        pool_h, pool_w = Config.CNN_POOL_OUTPUT
+        self.cnn_out_dim = c_ch[2] * pool_h * pool_w
 
         self.cnn_projector = nn.Sequential(
-            nn.Linear(self.cnn_out_dim, 256),
+            nn.Linear(self.cnn_out_dim, Config.CNN_PROJECTOR_DIM),
             nn.ReLU(),
-            nn.Dropout(0.3)
+            nn.Dropout(Config.CNN_PROJECTOR_DROPOUT)
         )
 
         # --- MLP Branch ---
         self.mlp = nn.Sequential(
-            nn.Linear(num_scalars, 64),
-            nn.BatchNorm1d(64),
+            nn.Linear(num_scalars, mlp_h[0]),
+            nn.BatchNorm1d(mlp_h[0]),
             nn.ReLU(),
-            nn.Linear(64, 128),
-            nn.BatchNorm1d(128),
+            nn.Linear(mlp_h[0], mlp_h[1]),
+            nn.BatchNorm1d(mlp_h[1]),
             nn.ReLU(),
-            nn.Dropout(0.1)
+            nn.Dropout(Config.MLP_DROPOUT)
         )
 
         # --- Head ---
-        fusion_dim = 256 + 128
+        fusion_dim = Config.CNN_PROJECTOR_DIM + mlp_h[1]
         self.head = nn.Sequential(
-            nn.Linear(fusion_dim, 256),
+            nn.Linear(fusion_dim, head_h[0]),
             nn.ReLU(),
-            nn.Dropout(0.4),
-            nn.Linear(256, 64),
+            nn.Dropout(Config.HEAD_DROPOUT),
+            nn.Linear(head_h[0], head_h[1]),
             nn.ReLU(),
-            nn.Linear(64, 1)
+            nn.Linear(head_h[1], 1)
         )
 
     def forward(self, img, scalars):
@@ -156,6 +175,11 @@ def load_test_data():
         return None
 
     paths = df['image_path'].values
+    # 将CSV中的image_path重映射到小波图绘制脚本的输出目录
+    paths = np.array([
+        os.path.normpath(os.path.join(Config.WAVELET_IMAGE_DIR, os.path.basename(p)))
+        for p in paths
+    ])
     labels = df['max_drift_ratio'].values.astype(float)
     raw_scalars = df[Config.SCALAR_COLS].values.astype(np.float32)
 
@@ -206,12 +230,12 @@ def evaluate():
             images = images.to(Config.DEVICE)
             scalars = scalars.to(Config.DEVICE)
 
-            # 1. 模型预测 (Raw output, scaled by 1000)
+            # 1. 模型预测 (Raw output, scaled by LABEL_SCALE)
             raw_preds = model(images, scalars)
 
             # 2. 还原物理量级并应用后处理系数
-            # 逻辑: (原始输出 / 1000) * 1.1
-            base_preds = raw_preds.cpu().numpy().flatten() / Config.SCALE_FACTOR
+            # 逻辑: (原始输出 / LABEL_SCALE) * POST_PROCESS_FACTOR
+            base_preds = raw_preds.cpu().numpy().flatten() / Config.LABEL_SCALE
             corrected_preds = base_preds * Config.POST_PROCESS_FACTOR
 
             true_labels.extend(labels.numpy())

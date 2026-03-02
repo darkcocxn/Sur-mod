@@ -19,6 +19,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
+from torch.cuda.amp import autocast, GradScaler
 from torchvision import transforms
 
 
@@ -30,8 +31,8 @@ class Config:
     # [A] 路径与数据配置
     # ---------------------------
     PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_train.csv')
-    WAVELET_IMAGE_DIR = r'/Scalogram\6000-1'  # 小波图绘制脚本的输出目录
+    CSV_PATH = os.path.join(PROJECT_ROOT, 'CSV-dataset', 'merged_train_path_fixed.csv')
+    WAVELET_IMAGE_DIR = os.path.join(PROJECT_ROOT, 'Raw data file', 'Scalogram', '6000-1')  # 小波图绘制脚本的输出目录
     SAVE_DIR = './pre-model-2dcnn'
     SCALAR_COLS = ['floor_mass', 'floor_height', 'k_base_1_4', 'Fy_add']
     LABEL_SCALE = 1000.0  # 标签放大倍数
@@ -42,9 +43,9 @@ class Config:
     # ---------------------------
     # [B] 训练超参数
     # ---------------------------
-    IMAGE_SIZE = (256, 256)  # 匹配小波图绘制脚本的输出尺寸 (256x256)
-    BATCH_SIZE = 32
-    LEARNING_RATE = 1e-4
+    IMAGE_SIZE = (128, 128)  # 从256降到128，速度提升约4倍，小波图信息损失很小
+    BATCH_SIZE = 64  # 加大batch size，提升GPU利用率
+    LEARNING_RATE = 2e-4  # 配合更大batch适当提高学习率
     WEIGHT_DECAY = 1e-5  # L2 正则化系数
     NUM_EPOCHS = 60
 
@@ -52,9 +53,18 @@ class Config:
     SCHEDULER_FACTOR = 0.5  # 学习率衰减因子
     SCHEDULER_PATIENCE = 5  # 容忍多少个epoch不下降
 
+    # Early Stopping
+    EARLY_STOPPING_PATIENCE = 10  # 验证集连续多少个epoch无改善则停止
+
+    # 混合精度训练
+    USE_AMP = True  # 启用自动混合精度，GPU训练速度接近翻倍
+
+    # 图片缓存
+    CACHE_IMAGES = True  # 将图片预加载到内存，避免每个epoch重复读磁盘
+
     # 硬件与并发
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    NUM_WORKERS = 1
+    NUM_WORKERS = 4  # 提升数据加载并行度
 
     # ---------------------------
     # [C] 模型结构超参数 (核心修改处)
@@ -63,7 +73,7 @@ class Config:
     # --- Branch 1: CNN (图像分支) ---
     CNN_CHANNELS = [32, 64, 128]  # 三层卷积的通道数
     CNN_DROPOUT = 0.2  # 卷积层后的Dropout
-    CNN_POOL_OUTPUT = (8, 8)  # AdaptiveAvgPool输出尺寸，使CNN输出维度与输入图像大小无关
+    CNN_POOL_OUTPUT = (4, 4)  # 从8x8降到4x4，配合128输入足够
 
     # CNN 投影层 (连接到融合层前)
     CNN_PROJECTOR_DIM = 256
@@ -92,20 +102,40 @@ class MultimodalDataset(Dataset):
         self.scalar_data = torch.tensor(scalar_data, dtype=torch.float32)
         self.labels = torch.tensor(labels * Config.LABEL_SCALE, dtype=torch.float32)
         self.transform = transform
+        self._path_cache = {}  # 按路径去重缓存，约240张图而非数十万条
+
+        if Config.CACHE_IMAGES:
+            unique_paths = set(image_paths)
+            print(f">>> Pre-loading {len(unique_paths)} unique images into memory (total rows: {len(image_paths)})...")
+            for p in tqdm(unique_paths, desc="Caching images"):
+                try:
+                    img = Image.open(p).convert('RGB')
+                    if self.transform:
+                        img = self.transform(img)
+                    self._path_cache[p] = img
+                except Exception as e:
+                    print(f"Warning: Error loading image {p}, using black image. Error: {e}")
+                    black = Image.new('RGB', Config.IMAGE_SIZE, (0, 0, 0))
+                    if self.transform:
+                        black = self.transform(black)
+                    self._path_cache[p] = black
+            print(f">>> Image caching complete.")
 
     def __len__(self):
         return len(self.image_paths)
 
     def __getitem__(self, idx):
         img_path = self.image_paths[idx]
-        try:
-            image = Image.open(img_path).convert('RGB')
-        except Exception as e:
-            print(f"Warning: Error loading image {img_path}, using black image. Error: {e}")
-            image = Image.new('RGB', Config.IMAGE_SIZE, (0, 0, 0))
-
-        if self.transform:
-            image = self.transform(image)
+        if img_path in self._path_cache:
+            image = self._path_cache[img_path]
+        else:
+            try:
+                image = Image.open(img_path).convert('RGB')
+            except Exception as e:
+                print(f"Warning: Error loading image {img_path}, using black image. Error: {e}")
+                image = Image.new('RGB', Config.IMAGE_SIZE, (0, 0, 0))
+            if self.transform:
+                image = self.transform(image)
 
         scalars = self.scalar_data[idx]
         label = self.labels[idx]
@@ -231,7 +261,7 @@ def prepare_data():
     all_paths = df['image_path'].values
     # 将CSV中的image_path重映射到小波图绘制脚本的输出目录
     all_paths = np.array([
-        os.path.join(Config.WAVELET_IMAGE_DIR, os.path.basename(p))
+        os.path.normpath(os.path.join(Config.WAVELET_IMAGE_DIR, os.path.basename(p)))
         for p in all_paths
     ])
     all_labels = df['max_drift_ratio'].values.astype(np.float32)
@@ -267,11 +297,13 @@ def prepare_data():
 
     train_loader = DataLoader(
         train_dataset, batch_size=Config.BATCH_SIZE, shuffle=True,
-        num_workers=Config.NUM_WORKERS, pin_memory=True
+        num_workers=Config.NUM_WORKERS, pin_memory=True,
+        persistent_workers=(Config.NUM_WORKERS > 0)
     )
     val_loader = DataLoader(
         val_dataset, batch_size=Config.BATCH_SIZE, shuffle=False,
-        num_workers=Config.NUM_WORKERS, pin_memory=True
+        num_workers=Config.NUM_WORKERS, pin_memory=True,
+        persistent_workers=(Config.NUM_WORKERS > 0)
     )
 
     return train_loader, val_loader
@@ -296,9 +328,17 @@ def train():
         patience=Config.SCHEDULER_PATIENCE
     )
 
+    # 混合精度训练
+    scaler = GradScaler(enabled=Config.USE_AMP)
+
+    # Early Stopping 状态
+    best_val_loss = float('inf')
+    patience_counter = 0
+
     history = {'train_loss': [], 'val_loss': [], 'val_mae': []}
 
     print(f"\n>>> Start Training for {Config.NUM_EPOCHS} epochs...")
+    print(f"    AMP: {'ON' if Config.USE_AMP else 'OFF'} | Early Stopping patience: {Config.EARLY_STOPPING_PATIENCE}")
     start_time = time.time()
 
     for epoch in range(Config.NUM_EPOCHS):
@@ -310,17 +350,20 @@ def train():
         loop = tqdm(train_loader, desc=f"Epoch {epoch + 1}/{Config.NUM_EPOCHS} [Train]")
 
         for imgs, scalars, labels in loop:
-            imgs = imgs.to(Config.DEVICE)
-            scalars = scalars.to(Config.DEVICE)
-            labels = labels.to(Config.DEVICE).unsqueeze(1)
+            imgs = imgs.to(Config.DEVICE, non_blocking=True)
+            scalars = scalars.to(Config.DEVICE, non_blocking=True)
+            labels = labels.to(Config.DEVICE, non_blocking=True).unsqueeze(1)
 
-            preds = model(imgs, scalars)
-            loss = criterion(preds, labels)
-            mae = metric_mae(preds, labels)
+            optimizer.zero_grad(set_to_none=True)
 
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
+            with autocast(enabled=Config.USE_AMP):
+                preds = model(imgs, scalars)
+                loss = criterion(preds, labels)
+                mae = metric_mae(preds, labels)
+
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
 
             train_loss += loss.item() * imgs.size(0)
             train_mae += mae.item() * imgs.size(0)
@@ -335,13 +378,14 @@ def train():
 
         with torch.no_grad():
             for imgs, scalars, labels in val_loader:
-                imgs = imgs.to(Config.DEVICE)
-                scalars = scalars.to(Config.DEVICE)
-                labels = labels.to(Config.DEVICE).unsqueeze(1)
+                imgs = imgs.to(Config.DEVICE, non_blocking=True)
+                scalars = scalars.to(Config.DEVICE, non_blocking=True)
+                labels = labels.to(Config.DEVICE, non_blocking=True).unsqueeze(1)
 
-                preds = model(imgs, scalars)
-                loss = criterion(preds, labels)
-                mae = metric_mae(preds, labels)
+                with autocast(enabled=Config.USE_AMP):
+                    preds = model(imgs, scalars)
+                    loss = criterion(preds, labels)
+                    mae = metric_mae(preds, labels)
 
                 val_loss += loss.item() * imgs.size(0)
                 val_mae += mae.item() * imgs.size(0)
@@ -359,9 +403,20 @@ def train():
         tqdm.write(
             f"Summary Ep {epoch + 1}: Train MSE: {epoch_train_loss:.4f} | Val MSE: {epoch_val_loss:.4f} | Val MAE: {epoch_val_mae:.4f} | LR: {current_lr:.2e}")
 
-    model_save_path = os.path.join(Config.SAVE_DIR, 'multimodal_drift_model.pth')
-    torch.save(model.state_dict(), model_save_path)
-    print(f"\n>>> Training Complete. Model saved to {model_save_path}")
+        # --- Early Stopping & Best Model ---
+        if epoch_val_loss < best_val_loss:
+            best_val_loss = epoch_val_loss
+            patience_counter = 0
+            model_save_path = os.path.join(Config.SAVE_DIR, 'multimodal_drift_model.pth')
+            torch.save(model.state_dict(), model_save_path)
+            tqdm.write(f"  >> Best model saved (Val MSE: {best_val_loss:.4f})")
+        else:
+            patience_counter += 1
+            if patience_counter >= Config.EARLY_STOPPING_PATIENCE:
+                tqdm.write(f"\n>>> Early Stopping at epoch {epoch + 1} (no improvement for {Config.EARLY_STOPPING_PATIENCE} epochs)")
+                break
+
+    print(f"\n>>> Training Complete. Best Val MSE: {best_val_loss:.4f}")
     print(f">>> Total Time: {(time.time() - start_time) / 60:.1f} mins")
 
     return history
